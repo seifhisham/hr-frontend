@@ -84,6 +84,34 @@ test("weekly boundaries and invalid dates", () => {
   for (const date of ["", "2026-02-29", "2026-10-06"])
     assert.throws(() => reportRange("daily", date, "2026-10-05"));
 });
+test("monthly periods run one month from the chosen date and stop at today", () => {
+  for (const [date, today, from, to] of [
+    ["2026-09-01", "2026-10-05", "2026-09-01", "2026-09-30"],
+    ["2026-08-26", "2026-10-05", "2026-08-26", "2026-09-25"],
+    ["2026-10-02", "2026-10-05", "2026-10-02", "2026-10-05"],
+    ["2026-12-15", "2027-03-10", "2026-12-15", "2027-01-14"],
+    ["2027-01-31", "2027-03-10", "2027-01-31", "2027-02-28"],
+    ["2028-02-01", "2028-03-10", "2028-02-01", "2028-02-29"],
+  ])
+    assert.deepEqual(
+      { ...reportRange("monthly", date, today) },
+      { from, to },
+    );
+});
+test("monthly reports are titled Monthly and date each attendance time", () => {
+  const report = base({
+    period: "monthly",
+    from: "2026-10-01",
+    to: "2026-10-31",
+    rows: [attendance(), attendance({ workDate: "2026-10-20" })],
+  });
+  assert.equal(
+    employeeLines(report)[0].values[2],
+    "2026-10-04: 10:00; 2026-10-20: 10:00",
+  );
+  assert.ok(managementCsv(report).includes("Monthly attendance report"));
+  assert.ok(managementHtml(report).includes("<h1>Monthly attendance report</h1>"));
+});
 test("one row per employee, with dated weekly check-ins and readable missing values", () => {
   const lines = employeeLines(
     base({

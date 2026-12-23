@@ -5,7 +5,12 @@ import type {
   PayrollDeduction,
 } from "./api";
 
-export type ReportPeriod = "daily" | "weekly";
+export type ReportPeriod = "daily" | "weekly" | "monthly";
+export const periodLabels: Record<ReportPeriod, string> = {
+  daily: "Daily",
+  weekly: "Weekly",
+  monthly: "Monthly",
+};
 export function reportRange(period: ReportPeriod, date: string, today: string) {
   const value = new Date(`${date}T00:00:00Z`);
   if (
@@ -17,8 +22,24 @@ export function reportRange(period: ReportPeriod, date: string, today: string) {
     throw new Error("Select a valid date on or before today.");
   const shift = (days: number) =>
     new Date(value.getTime() + days * 86400000).toISOString().slice(0, 10);
-  const from = period === "daily" ? date : shift(-value.getUTCDay());
-  const end = period === "daily" ? date : shift(6 - value.getUTCDay());
+  let from = date;
+  let end = date;
+  if (period === "weekly") {
+    from = shift(-value.getUTCDay());
+    end = shift(6 - value.getUTCDay());
+  } else if (period === "monthly") {
+    // One month from the chosen start, clamped when the next month is shorter.
+    const year = value.getUTCFullYear();
+    const month = value.getUTCMonth();
+    end = new Date(
+      Math.min(
+        Date.UTC(year, month + 1, value.getUTCDate() - 1),
+        Date.UTC(year, month + 2, 0),
+      ),
+    )
+      .toISOString()
+      .slice(0, 10);
+  }
   return { from, to: end > today ? today : end };
 }
 
@@ -56,7 +77,7 @@ export const reportHeaders = [
   "Leave / excuse",
 ];
 export const reportNote =
-  "One row per employee. Weekly attendance times include workday dates. Deduction days are counted by decision/recording date in the company timezone, once per request; pending requests have no deduction. Leave/excuses show requests overlapping the period with their status. Today's attendance is provisional. -- means no recorded value. Manual deductions may apply to a different payroll month.";
+  "One row per employee. Weekly and monthly attendance times include workday dates. Deduction days are counted by decision/recording date in the company timezone, once per request; pending requests have no deduction. Leave/excuses show requests overlapping the period with their status. Today's attendance is provisional. -- means no recorded value. Manual deductions may apply to a different payroll month.";
 export function companyDate(value: string, timezone: string) {
   const parts = new Intl.DateTimeFormat("en", {
     timeZone: timezone,
@@ -135,9 +156,9 @@ export function employeeLines(report: ManagementReport) {
                   hourCycle: "h23",
                 }).format(new Date(r[field]!))
               : "--";
-            return report.period === "weekly"
-              ? `${r.workDate}: ${value}`
-              : value;
+            return report.period === "daily"
+              ? value
+              : `${r.workDate}: ${value}`;
           })
           .join("; ") || "--";
       const charges = decided.filter((r) => r.employeeId === employee.id);
@@ -194,7 +215,7 @@ export function managementCsv(report: ManagementReport) {
   const rows = [
     [
       report.company,
-      `${report.period === "daily" ? "Daily" : "Weekly"} attendance report`,
+      `${periodLabels[report.period]} attendance report`,
     ],
     ["Period", report.from, report.to],
     ["Department", report.department || "All departments"],
@@ -233,7 +254,7 @@ export function managementHtml(report: ManagementReport) {
           "'": "&#39;",
         })[c]!,
     );
-  const title = `${report.period === "daily" ? "Daily" : "Weekly"} attendance report`;
+  const title = `${periodLabels[report.period]} attendance report`;
   const lines = employeeLines(report);
   const ids = new Set(lines.map((line) => line.employeeId));
   const records = report.rows
@@ -286,7 +307,7 @@ export function managementHtml(report: ManagementReport) {
   *{box-sizing:border-box}body{font:14px/1.55 Arial,sans-serif;color:#24352f;background:#f1f4f3;margin:0;padding:32px}main{max-width:1300px;margin:auto;background:#fff;padding:36px;border:1px solid #d8e1dd}header{border-top:5px solid #245b47;border-bottom:1px solid #d8e1dd;padding:20px 0;margin-bottom:24px}.eyebrow{font-size:12px;font-weight:bold;letter-spacing:1.5px;text-transform:uppercase;color:#476456;margin:0}h1{font-size:30px;line-height:1.2;margin:8px 0 16px}h2{font-size:19px;margin:28px 0 6px;break-after:avoid}p{margin:8px 0}.meta{display:grid;grid-template-columns:1fr 1fr;gap:8px 24px;font-size:12px}.meta strong{display:block;color:#52655b;font-size:11px;text-transform:uppercase}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0}.metric{border:1px solid #d8e1dd;border-top:3px solid #245b47;padding:14px}.metric strong{display:block;font-size:27px;line-height:1.3}.metric span,.caption{font-size:12px;color:#52655b}.notice{background:#f3f6f4;border-left:3px solid #a5b9ad;padding:12px 16px;font-size:12px}.table-wrap{overflow-x:auto;margin:14px 0}table{width:100%;border-collapse:collapse;font-size:12px}th,td{padding:10px 9px;border-bottom:1px solid #d8e1dd;text-align:left;vertical-align:top;overflow-wrap:anywhere}th{background:#eaf1ed;color:#264b3a;font-size:11px}tbody tr:nth-child(even){background:#f7f9f8}thead{display:table-header-group}tr{break-inside:avoid}td{min-width:70px}.notes{font-size:12px;color:#52655b}.notes li{margin:6px 0}footer{border-top:1px solid #d8e1dd;margin-top:28px;padding-top:12px;font-size:11px;color:#52655b}@page{size:A4 landscape;margin:12mm}@media(max-width:700px){body{padding:12px}main{padding:20px}.metrics,.meta{grid-template-columns:1fr 1fr}table{min-width:850px}}@media print{body{background:white;padding:0;font-size:11px}main{max-width:none;padding:0;border:0}h1{font-size:25px}table{font-size:10px;min-width:0}th,td{padding:7px 6px}.table-wrap{overflow:visible}.metrics,.meta{grid-template-columns:repeat(4,1fr)}.meta{grid-template-columns:1fr 1fr}.metric,.notice,header{break-inside:avoid}.attendance-log{break-before:page}footer{break-inside:avoid}}
   </style></head><body><main><header><p class="eyebrow">${escape(report.company)} / Management report</p><h1>${title}</h1><div class="meta"><div><strong>Reporting period</strong>${escape(date(report.from))} to ${escape(date(report.to))}</div><div><strong>Department</strong>${escape(report.department || "All departments")}</div><div><strong>Prepared by</strong>${escape(report.preparedBy)}</div><div><strong>Generated</strong>${escape(generated)} (${escape(report.timezone)})</div></div></header>
   <section><h2>01 / Executive summary</h2><p class="caption">Figures cover the selected period and department. Check-in and lateness counts are attendance records, not unique employees.</p><div class="metrics">${metrics.map(([label, value]) => `<div class="metric"><strong>${value}</strong><span>${label}</span></div>`).join("")}</div><p class="notice"><strong>Review focus:</strong> ${number(open)} checked-in record(s) have no recorded check-out. ${number(lines.filter((line) => !checkedIn.some((row) => row.employeeId === line.employeeId)).length)} employee(s) have no recorded check-in in this period. These are review indicators; missing records do not establish absence. Current-day attendance may still be in progress.</p></section>
-  <section><h2>02 / Employee register</h2><p class="caption">One row per employee, including leave, approval decisions and salary-day deductions. Weekly times are listed by workday.</p>${
+  <section><h2>02 / Employee register</h2><p class="caption">One row per employee, including leave, approval decisions and salary-day deductions. Weekly and monthly times are listed by workday.</p>${
     lines.length
       ? table(
           reportHeaders,
@@ -322,5 +343,5 @@ export function managementHtml(report: ManagementReport) {
         )
       : "<p>No attendance records for this period.</p>"
   }</section>
-  <section class="notes"><h2>04 / Reading this report</h2><ul><li>Deduction days are salary days, not currency amounts. Request deductions are counted once, using their decision date in the company timezone. Pending requests carry no deduction.</li><li>Manual deductions are counted by recording date and may apply to a different payroll month. This report is not a payroll settlement.</li><li>Leave and excuses include requests overlapping the reporting period, with their current status. Decisions made during the period may also refer to requests outside it.</li><li>-- means no recorded value. Today's attendance is provisional. Weekly periods run Sunday to Saturday and the current week ends on the report's end date.</li></ul></section><footer>${escape(report.company)} | ${escape(date(report.from))} to ${escape(date(report.to))} | Confidential - personnel information</footer></main></body></html>`;
+  <section class="notes"><h2>04 / Reading this report</h2><ul><li>Deduction days are salary days, not currency amounts. Request deductions are counted once, using their decision date in the company timezone. Pending requests carry no deduction.</li><li>Manual deductions are counted by recording date and may apply to a different payroll month. This report is not a payroll settlement.</li><li>Leave and excuses include requests overlapping the reporting period, with their current status. Decisions made during the period may also refer to requests outside it.</li><li>-- means no recorded value. Today's attendance is provisional. Weekly periods run Sunday to Saturday and monthly periods cover one month from the chosen start date; the current week or month ends on the report's end date.</li></ul></section><footer>${escape(report.company)} | ${escape(date(report.from))} to ${escape(date(report.to))} | Confidential - personnel information</footer></main></body></html>`;
 }

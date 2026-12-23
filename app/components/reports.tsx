@@ -15,6 +15,7 @@ import {
   reportHeaders,
   managementCsv,
   managementHtml,
+  periodLabels,
   reportNote,
   reportRange,
   type ManagementReport,
@@ -38,7 +39,9 @@ export function Reports({
   onError: (error: unknown) => void;
 }) {
   const [period, setPeriod] = useState<ReportPeriod>("daily");
-  const [date, setDate] = useState(today);
+  const [day, setDay] = useState(today);
+  const [monthStart, setMonthStart] = useState(`${today.slice(0, 7)}-01`);
+  const date = period === "monthly" ? monthStart : day;
   const [department, setDepartment] = useState("");
   const [version, setVersion] = useState(0);
   const [result, setResult] = useState<{
@@ -155,7 +158,7 @@ export function Reports({
           <span className="report-panel-icon"><FileText size={20} aria-hidden="true" /></span>
           <div>
             <h2>Build your attendance report</h2>
-            <p>Choose a period and department. Weekly reports run Sunday–Saturday, up to today.</p>
+            <p>Choose a period and department. Weekly reports run Sunday–Saturday and monthly reports cover one month from the date you choose, up to today.</p>
           </div>
         </div>
       <div className="report-controls">
@@ -166,17 +169,28 @@ export function Reports({
           >
             <option value="daily">Daily</option>
             <option value="weekly">Weekly</option>
+            <option value="monthly">Monthly</option>
           </select>
         </Field>
         <Field
-          label={period === "daily" ? "Report date" : "Date within the week"}
+          label={
+            period === "daily"
+              ? "Report date"
+              : period === "weekly"
+                ? "Date within the week"
+                : "From date"
+          }
         >
           <input
             type="date"
             value={date}
             max={today}
             required
-            onChange={(e) => setDate(e.target.value)}
+            onChange={(e) =>
+              period === "monthly"
+                ? setMonthStart(e.target.value)
+                : setDay(e.target.value)
+            }
           />
         </Field>
         <Field label="Department">
@@ -218,7 +232,7 @@ export function Reports({
           <div className="report-summary-panel">
           <div className="section-heading report-heading">
             <div className="report-title">
-              <span className="report-period-badge">{period === "daily" ? "Daily" : "Weekly"} attendance</span>
+              <span className="report-period-badge">{periodLabels[period]} attendance</span>
               <h2>{company.name} report</h2>
               <span className="muted">{lines.length} {lines.length === 1 ? "employee" : "employees"} in this report</span>
             </div>

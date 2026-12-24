@@ -9,7 +9,14 @@ import {
 import Link from "next/link";
 import { ApiError, api, send } from "../../lib/api";
 import { auditLabel } from "../../lib/audit-display";
+import {
+  calendarDate,
+  subscriptionPrice,
+  subscriptionState,
+  type Subscription,
+} from "../../lib/subscription";
 import { Field, Modal } from "./modal";
+import { PaymentDialog, SubscriptionDialog } from "./owner-subscription";
 
 type Owner = {
   id: string;
@@ -29,6 +36,16 @@ type Customer = {
   invitationExpiresAt: string | null;
   branchLimit: number | null;
   branchCount: number;
+  employeeLimit: number | null;
+  employeeCount: number;
+  subscription: Subscription | null;
+  branches: {
+    id: string;
+    name: string;
+    active: boolean;
+    employeeLimit: number | null;
+    employeeCount: number;
+  }[];
 };
 type Audit = {
   sequence: number;
@@ -89,6 +106,30 @@ export function OwnerPortal() {
   const [branchLimitCompany, setBranchLimitCompany] = useState<Customer | null>(
     null,
   );
+  const [employeeLimitCompany, setEmployeeLimitCompany] =
+      useState<Customer | null>(null),
+    [employeeLimitBranch, setEmployeeLimitBranch] = useState("");
+  // The company itself, or the branch selected in the employee limit dialog.
+  const employeeLimitTarget =
+    employeeLimitCompany?.branches.find(
+      (branch) => branch.id === employeeLimitBranch,
+    ) ?? employeeLimitCompany;
+  const [subscriptionDialog, setSubscriptionDialog] = useState<{
+    company: Customer;
+    payment: boolean;
+  } | null>(null);
+  const renewals = companies
+    .flatMap((company) =>
+      company.subscription &&
+      company.status !== "archived" &&
+      subscriptionState(company.subscription).attention
+        ? [{ company, subscription: company.subscription }]
+        : [],
+    )
+    .sort(
+      (a, b) =>
+        a.subscription.daysUntilRenewal - b.subscription.daysUntilRenewal,
+    );
   const creation = useRef<{ fingerprint: string; requestId: string } | null>(
       null,
     ),
@@ -102,6 +143,8 @@ export function OwnerPortal() {
       setSecretLink(null);
       setCreating(false);
       setAction(null);
+      setEmployeeLimitCompany(null);
+      setSubscriptionDialog(null);
       setResetting(false);
     }
   }
@@ -174,6 +217,18 @@ export function OwnerPortal() {
     } finally {
       setBusy(false);
     }
+  }
+  async function saveSubscription(path: string, body: object, saved: string) {
+    await perform(async () => {
+      await send(path, "POST", body);
+      await refresh();
+      setSubscriptionDialog(null);
+      setNotice(saved);
+    });
+  }
+  function openSubscription(company: Customer, payment: boolean) {
+    setError("");
+    setSubscriptionDialog({ company, payment });
   }
   async function create(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -360,6 +415,40 @@ export function OwnerPortal() {
           {notice}
         </p>
       )}
+      {renewals.length > 0 && (
+        <section className="owner-section">
+          <h2>Renewals needing attention</h2>
+          <ul className="owner-renewals">
+            {renewals.map(({ company, subscription }) => (
+              <li key={company.id}>
+                <span>
+                  <strong>{company.name}</strong>
+                  <br />
+                  <small>
+                    {subscription.plan}, {subscriptionPrice(subscription)}
+                  </small>
+                </span>
+                <span
+                  className={
+                    subscription.daysUntilRenewal < 0
+                      ? "owner-renewal-overdue"
+                      : "owner-renewal-due"
+                  }
+                >
+                  {subscriptionState(subscription).label}
+                </span>
+                <button
+                  className="button owner-action-account"
+                  disabled={busy}
+                  onClick={() => openSubscription(company, true)}
+                >
+                  Record payment
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <section className="owner-section">
         <header className="owner-heading">
           <h2>Company registry</h2>
@@ -384,6 +473,8 @@ export function OwnerPortal() {
                 <th>Status</th>
                 <th>Setup</th>
                 <th>Branches</th>
+                <th>Employees</th>
+                <th>Subscription</th>
                 <th>Actions</th>
               </tr>
             </thead>
@@ -418,6 +509,37 @@ export function OwnerPortal() {
                     {company.branchCount} / {company.branchLimit ?? "Unlimited"}
                   </td>
                   <td>
+                    {company.employeeCount} /{" "}
+                    {company.employeeLimit ?? "Unlimited"}
+                    {company.branches
+                      .filter((branch) => branch.employeeLimit !== null)
+                      .map((branch) => (
+                        <div key={branch.id}>
+                          <small>
+                            {branch.name}: {branch.employeeCount} /{" "}
+                            {branch.employeeLimit}
+                          </small>
+                        </div>
+                      ))}
+                  </td>
+                  <td>
+                    {company.subscription ? (
+                      <>
+                        {company.subscription.plan}
+                        <br />
+                        <small>
+                          {subscriptionPrice(company.subscription)}
+                          <br />
+                          {subscriptionState(company.subscription).label}
+                          {company.subscription.status !== "cancelled" &&
+                            ` (${calendarDate(company.subscription.renewsOn)})`}
+                        </small>
+                      </>
+                    ) : (
+                      "Not set"
+                    )}
+                  </td>
+                  <td>
                     <div className="owner-actions">
                       <button
                         className="button owner-action-account"
@@ -429,6 +551,34 @@ export function OwnerPortal() {
                       >
                         Branch limit
                       </button>
+                      <button
+                        className="button owner-action-account"
+                        disabled={busy}
+                        onClick={() => {
+                          setError("");
+                          setEmployeeLimitBranch("");
+                          setEmployeeLimitCompany(company);
+                        }}
+                      >
+                        Employee limits
+                      </button>
+                      <button
+                        className="button owner-action-account"
+                        disabled={busy}
+                        onClick={() => openSubscription(company, false)}
+                      >
+                        Subscription
+                      </button>
+                      {company.subscription &&
+                        company.subscription.status !== "cancelled" && (
+                          <button
+                            className="button owner-action-account"
+                            disabled={busy}
+                            onClick={() => openSubscription(company, true)}
+                          >
+                            Record payment
+                          </button>
+                        )}
                       {company.status === "provisioning" &&
                         !company.setupComplete && (
                           <>
@@ -660,6 +810,112 @@ export function OwnerPortal() {
           </form>
         </Modal>
       )}
+      {employeeLimitCompany && employeeLimitTarget && (
+        <Modal
+          title={`Employee limits: ${employeeLimitCompany.name}`}
+          close={() => {
+            if (!busy) setEmployeeLimitCompany(null);
+          }}
+        >
+          <form
+            onSubmit={async (event) => {
+              event.preventDefault();
+              const form = new FormData(event.currentTarget);
+              const limit = String(form.get("employeeLimit") ?? "").trim();
+              await perform(async () => {
+                await send(
+                  `/owner/companies/${employeeLimitCompany.id}/employee-limit`,
+                  "POST",
+                  {
+                    branchId: employeeLimitBranch || null,
+                    employeeLimit: limit ? Number(limit) : null,
+                    reason: form.get("reason"),
+                  },
+                );
+                await refresh();
+                setEmployeeLimitCompany(null);
+                setNotice("Employee limit saved.");
+              });
+            }}
+          >
+            <div className="owner-modal-body">
+              <Field label="Applies to">
+                <select
+                  value={employeeLimitBranch}
+                  disabled={busy}
+                  onChange={(event) => {
+                    setError("");
+                    setEmployeeLimitBranch(event.target.value);
+                  }}
+                >
+                  <option value="">Whole company</option>
+                  {employeeLimitCompany.branches.map((branch) => (
+                    <option key={branch.id} value={branch.id}>
+                      Branch: {branch.name}
+                      {branch.active ? "" : " (inactive)"}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <p>
+                Current employees: {employeeLimitTarget.employeeCount}. Counts
+                inactive employees and scheduled branch transfers, but not
+                deleted employees. Leave blank for unlimited employees.
+              </p>
+              <Field label="Maximum employees">
+                <input
+                  key={employeeLimitTarget.id}
+                  name="employeeLimit"
+                  type="number"
+                  min={Math.max(1, employeeLimitTarget.employeeCount)}
+                  max={2147483647}
+                  step={1}
+                  placeholder="Unlimited"
+                  defaultValue={employeeLimitTarget.employeeLimit ?? ""}
+                />
+              </Field>
+              <Field label="Reason">
+                <textarea
+                  name="reason"
+                  minLength={5}
+                  maxLength={500}
+                  required
+                />
+              </Field>
+              {error && (
+                <p role="alert" className="message error">
+                  {error}
+                </p>
+              )}
+            </div>
+            <footer className="modal-footer">
+              <button className="button primary" disabled={busy}>
+                {busy ? "Saving…" : "Save employee limit"}
+              </button>
+            </footer>
+          </form>
+        </Modal>
+      )}
+      {subscriptionDialog &&
+        (subscriptionDialog.payment &&
+        subscriptionDialog.company.subscription ? (
+          <PaymentDialog
+            company={subscriptionDialog.company}
+            subscription={subscriptionDialog.company.subscription}
+            busy={busy}
+            error={error}
+            close={() => setSubscriptionDialog(null)}
+            save={saveSubscription}
+          />
+        ) : (
+          <SubscriptionDialog
+            company={subscriptionDialog.company}
+            busy={busy}
+            error={error}
+            close={() => setSubscriptionDialog(null)}
+            save={saveSubscription}
+          />
+        ))}
       {action && (
         <Modal
           title={`${action.status === "revoke-invitation" ? "Revoke invitation" : action.status === "active" ? "Activate company" : action.status === "suspended" ? "Suspend company" : "Archive company"}: ${action.company.name}`}

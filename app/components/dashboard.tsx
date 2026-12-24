@@ -28,6 +28,7 @@ import {
   Settings2,
   ShieldCheck,
   Users,
+  UserSearch,
   Trash2,
   X,
   type LucideIcon,
@@ -64,6 +65,7 @@ import { Reports } from "./reports";
 import { Departments } from "./departments";
 import { Notifications } from "./notifications";
 import { Sales } from "./sales";
+import { Recruiting } from "./recruiting";
 import { ActivityLog } from "./activity-log";
 import { Branches } from "./branches";
 import { CompanyLocation } from "./company-location";
@@ -81,6 +83,7 @@ type View =
   | "reports"
   | "payroll"
   | "sales"
+  | "recruiting"
   | "branches"
   | "settings"
   | "deduction-rules"
@@ -100,6 +103,7 @@ const navigation: { id: View; label: string; icon: LucideIcon }[] = [
     icon: ReceiptText,
   },
   { id: "sales", label: "Sales performance", icon: Building2 },
+  { id: "recruiting", label: "Recruiting", icon: UserSearch },
   { id: "departments", label: "Departments", icon: Building2 },
   { id: "employees", label: "Employees", icon: Users },
   { id: "branches", label: "Branches & access", icon: Building2 },
@@ -373,7 +377,8 @@ export default function Dashboard() {
         view === "requests" ||
         view === "payroll" ||
         view === "reports" ||
-        view === "sales"
+        view === "sales" ||
+        view === "recruiting"
       )
         setRequestRevision((v) => v + 1);
     } catch (e) {
@@ -890,6 +895,18 @@ export default function Dashboard() {
               today={session.today}
               timezone={session.company.timezone}
               employeeId={session.user.employeeId}
+              revision={requestRevision}
+              onError={handleError}
+            />
+          )}
+          {view === "recruiting" && (
+            <Recruiting
+              key={session.user.id}
+              admin={session.user.role === "admin"}
+              today={session.today}
+              timezone={session.company.timezone}
+              branches={branches}
+              departments={departments}
               revision={requestRevision}
               onError={handleError}
             />

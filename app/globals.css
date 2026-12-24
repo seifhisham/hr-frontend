@@ -1368,10 +1368,11 @@ tbody tr:hover {
 .owner-card { margin: 32px 0; }
 .owner-card > p, .owner-card > button, .owner-card > a { margin-top: 18px; }
 .owner-secret { padding: 16px; border: 1px solid var(--line); border-radius: 12px; overflow-wrap: anywhere; white-space: pre-wrap; user-select: all; }
-.owner-dashboard { max-width: 1500px; margin: auto; padding: 32px 24px; }
+.owner-dashboard { width: 100%; min-width: 0; max-width: 1500px; margin: auto; padding: 32px 24px; }
 .owner-heading { display: flex; justify-content: space-between; align-items: start; flex-wrap: wrap; gap: 20px; margin-bottom: 24px; }
 .owner-heading p { margin-top: 8px; }
 .owner-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.owner-section td .owner-actions { min-width: 400px; }
 .button.owner-action-create { background: var(--sidebar); color: #fff; border-color: var(--sidebar); }
 .button.owner-action-create:hover:not(:disabled) { background: #363044; }
 .button.owner-action-account,
@@ -1390,6 +1391,11 @@ tbody tr:hover {
 .button.owner-action-archived:hover:not(:disabled) { background: #faf2f1; border-color: #c68e88; }
 .owner-section { padding: 24px; margin-top: 24px; border: 1px solid var(--line); border-radius: 20px; background: white; }
 .owner-section > p { margin: 12px 0; }
+.owner-renewals { list-style: none; margin: 16px 0 0; padding: 0; }
+.owner-renewals li { display: grid; grid-template-columns: 1fr 1fr auto; align-items: center; gap: 12px 20px; padding: 14px 0; border-top: 1px solid var(--line); }
+.owner-renewal-overdue { color: #a33c35; font-weight: 600; }
+.owner-renewal-due { color: #795b2c; font-weight: 600; }
+@media(max-width:600px) { .owner-renewals li { grid-template-columns: 1fr; justify-items: start; } }
 .owner-modal-body { display: grid; gap: 20px; padding: 24px; }
 .owner-modal-body > p { line-height: 1.6; }
 .owner-modal-body > .button { justify-self: start; }
@@ -2359,4 +2365,102 @@ tbody tr:hover {
   .profile-tabs { padding: 0 8px; }
   .profile-columns { grid-template-columns: 1fr; }
   .profile-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Recruiting: tables become labelled cards on phones. */
+.recruiting-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.recruiting-page > .recruiting-tabs { margin-bottom: 20px; }
+.recruiting-tabs .request-status-button { background: transparent; }
+.recruiting-tabs .request-status-button[aria-pressed="true"] { background: #f0ecfa; }
+.recruiting-filters { margin: 0; }
+.recruiting-first-heading { margin: 0 0 18px; }
+.recruiting-badge { display: inline-flex; padding: 5px 9px; border-radius: 7px; font-size: 11px; font-weight: 600; line-height: 1.5; background: #f0f3f5; color: #52636d; }
+.recruiting-badge.good { color: #226b49; background: #e8f5ee; }
+.recruiting-badge.warn { color: #8a5b14; background: #fff4db; }
+.recruiting-badge.bad { color: #a1404d; background: #fbecef; }
+.recruiting-badge.info { color: #54458e; background: #f0ecfa; }
+.recruiting-stale { opacity: 0.6; }
+.recruiting-failure { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+.recruiting-table td { white-space: normal; overflow-wrap: anywhere; vertical-align: top; }
+.recruiting-table strong { color: var(--foreground); font-weight: 600; }
+.recruiting-table small { display: block; margin-top: 5px; font-size: 12px; line-height: 1.5; color: var(--muted); }
+.recruiting-table .text-button, .recruiting-timeline .text-button { padding: 0; text-align: left; font-size: 14px; }
+.recruiting-count { min-width: 32px; min-height: 32px; padding: 4px 8px; border: 1px solid #ded6ef; border-radius: 8px; background: #f7f5fc; color: var(--green); font-weight: 650; font-variant-numeric: tabular-nums; }
+.recruiting-count:hover { background: #ece6fa; }
+.recruiting-zero { display: inline-block; min-width: 32px; padding: 5px 8px; text-align: center; color: var(--muted); }
+/* The app hides scrollbars; this wide table needs one to show there is more. */
+.recruiting-report { scrollbar-width: thin; scrollbar-color: #c9c3dd transparent; }
+.recruiting-report::-webkit-scrollbar { display: block; height: 10px; }
+.recruiting-report table { min-width: 960px; }
+.recruiting-report th { white-space: normal; padding: 13px 6px; vertical-align: bottom; }
+.recruiting-report td { padding: 12px 6px; vertical-align: middle; }
+.recruiting-report th:first-child, .recruiting-report td:first-child { position: sticky; left: 0; min-width: 150px; padding-left: 18px; background: #fff; }
+.recruiting-report th:first-child { background: #f8f8fc; }
+.recruiting-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-bottom: 12px; }
+.recruiting-tile { padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
+.recruiting-tile > span:first-child { display: block; margin-bottom: 10px; font-size: 13px; color: var(--muted); }
+.recruiting-tile > .recruiting-count, .recruiting-tile > .recruiting-zero { min-width: 48px; min-height: 44px; font-size: 22px; text-align: center; }
+.recruiting-split { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 14px; background: #fff; font-size: 13px; }
+.recruiting-split strong { font-weight: 600; }
+.recruiting-split span { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); }
+.modal.recruiting-modal { width: 920px; }
+.recruiting-fieldset { border: 0; margin: 0; min-width: 0; }
+.recruiting-file { padding: 0 24px 24px; }
+.recruiting-detail { padding: 24px; display: grid; gap: 22px; }
+.modal .recruiting-detail .error { margin: 0; }
+.recruiting-detail-top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.recruiting-detail-top p { margin: 10px 0 4px; }
+.recruiting-detail small { font-size: 12px; line-height: 1.6; color: var(--muted); }
+.recruiting-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; }
+.recruiting-columns section { min-width: 0; }
+.recruiting-columns h3 { margin-bottom: 12px; }
+.recruiting-facts { margin: 0 0 16px; display: grid; gap: 10px; font-size: 13px; }
+.recruiting-facts > div { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 10px; }
+.recruiting-facts dt { color: var(--muted); }
+.recruiting-facts dd { margin: 0; overflow-wrap: anywhere; display: grid; gap: 8px; }
+.recruiting-facts a { color: var(--green); font-weight: 550; }
+.recruiting-facts svg { display: inline; vertical-align: -2px; }
+.recruiting-cv { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.recruiting-notes, .recruiting-timeline p { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; line-height: 1.6; }
+.recruiting-notes { padding: 12px 14px; border-radius: 10px; background: #f7f5fc; }
+.recruiting-inline-form { display: grid; gap: 12px; margin: 16px 0 22px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; }
+.recruiting-inline-form > .button { justify-self: start; }
+.recruiting-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.recruiting-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.recruiting-timeline { margin: 0; padding: 0; list-style: none; }
+.recruiting-timeline li { padding: 12px 0; border-top: 1px solid var(--line); }
+.recruiting-timeline li:first-child { border-top: 0; padding-top: 0; }
+.recruiting-timeline p { margin: 6px 0; }
+.recruiting-timeline small { display: block; }
+.recruiting-activity-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.recruiting-stages { margin: 0 0 20px; padding: 0; list-style: none; display: grid; gap: 14px; }
+.recruiting-stages li { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto; gap: 12px; align-items: end; }
+.recruiting-stage-actions { display: flex; padding-bottom: 2px; }
+@media (max-width: 760px) {
+  .recruiting-columns { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .recruiting-tabs .request-status-button { flex: 0 1 auto; }
+  .recruiting-table { border: 0; background: transparent; overflow: visible; }
+  .recruiting-table table, .recruiting-table tbody { display: block; min-width: 0; }
+  .recruiting-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .recruiting-table tr { display: block; margin-bottom: 12px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
+  .recruiting-table td { display: block; padding: 6px 0; border: 0; }
+  .recruiting-table td[data-label] { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 0 10px; }
+  .recruiting-table td[data-label] > small { grid-column: 2; margin-top: 2px; }
+  .recruiting-table td[data-label]::before { content: attr(data-label); grid-row: 1 / span 2; color: var(--muted); font-size: 12px; }
+  .recruiting-table td[data-label] > * { justify-self: start; }
+  .recruiting-table .button, .recruiting-table .text-button { min-height: 44px; }
+  .recruiting-report tr { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; }
+  .recruiting-report td:first-child { position: static; grid-column: 1 / -1; padding-left: 0; }
+  .recruiting-report td[data-label] { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .recruiting-report td[data-label]::before { grid-row: auto; }
+  .recruiting-tiles { grid-template-columns: 1fr 1fr; }
+  .recruiting-detail { padding: 18px; }
+  .recruiting-file { padding: 0 20px 20px; }
+  .recruiting-count { min-height: 40px; min-width: 40px; }
+  .recruiting-actions .button { min-height: 44px; }
+  .recruiting-stages li { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+  .recruiting-stage-actions { grid-column: 1 / -1; }
+  .recruiting-stage-actions .icon-button { width: 44px; height: 44px; }
 }

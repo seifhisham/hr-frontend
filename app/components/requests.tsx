@@ -34,7 +34,9 @@ const stamp = (value: string, timezone: string) =>
 const dates = (r: EmployeeRequest, timezone: string) =>
   r.proposedCheckOut
     ? stamp(r.proposedCheckOut, r.attendance?.timezone ?? timezone)
-    : `${dateLabel(r.from!)} - ${dateLabel(r.to!)}`;
+    : r.from === r.to
+      ? dateLabel(r.from!)
+      : `${dateLabel(r.from!)} - ${dateLabel(r.to!)}`;
 const deduction = (r: EmployeeRequest) =>
   r.salaryDeductionDays != null
     ? `${r.salaryDeductionDays} salary ${r.salaryDeductionDays === 1 ? "day" : "days"}`
@@ -46,6 +48,7 @@ const deduction = (r: EmployeeRequest) =>
 
 function RequestForm({ today, saved }: { today: string; saved: () => void }) {
   const [type, setType] = useState("leave");
+  const sameDay = ["sick", "urgent", "mission", "excuse"].includes(type);
   const [shift, setShift] = useState<Schedule | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -105,8 +108,7 @@ function RequestForm({ today, saved }: { today: string; saved: () => void }) {
       );
       await save("/requests", "POST", {
         type,
-        from: form.get("from"),
-        to: form.get("to"),
+        ...(!sameDay && { from: form.get("from"), to: form.get("to") }),
         reason: form.get("reason"),
         attachments,
         ...(type === "excuse"
@@ -130,7 +132,7 @@ function RequestForm({ today, saved }: { today: string; saved: () => void }) {
     <form onSubmit={submit} className="personal-request-form">
       <div className="personal-request-heading">
         <span><ClipboardList size={21} aria-hidden="true" /></span>
-        <div><h2>New request</h2><p>Choose a request type, dates, and provide the details for review.</p></div>
+        <div><h2>New request</h2><p>Choose a request type and provide the details for review.</p></div>
       </div>
       <p className="personal-request-policy">
         Approved and rejected requests may deduct salary days set by HR. This applies once per request.
@@ -147,19 +149,24 @@ function RequestForm({ today, saved }: { today: string; saved: () => void }) {
             )}
           </select>
         </Field>
-        <Field label="From">
-          <input name="from" type="date" defaultValue={today} required />
-        </Field>
-        <Field label="To">
-          <input name="to" type="date" defaultValue={today} required />
-        </Field>
+        {sameDay ? (
+          <p className="personal-request-full">This request applies to today in your company’s timezone.</p>
+        ) : (
+          <>
+            <Field label="From">
+              <input name="from" type="date" defaultValue={today} required />
+            </Field>
+            <Field label="To">
+              <input name="to" type="date" defaultValue={today} required />
+            </Field>
+          </>
+        )}
         {type === "excuse" && (
           <>
             <p className="personal-request-allowance">
               Monthly allowance: 4 hours (240 minutes), across at most 3 Excuse
               requests. Pending and approved requests count; rejected or
-              withdrawn requests release the allowance. Duration is counted for
-              each date in the range.
+              withdrawn requests release the allowance.
             </p>
             <Field label="Duration (minutes)">
               <input
